@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,25 +6,26 @@
     <title>XR Blocks: True Full-Face Filter</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* CRITICAL FIX: Absolute anchoring prevents mobile viewport sizing glitches */
+        /* 1. Viewport Lockdown: Prevents mobile scroll/bounce glitches */
         html, body {
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             margin: 0;
             padding: 0;
             overflow: hidden;
             background-color: #000000;
             font-family: 'Inter', 'Segoe UI', sans-serif;
             touch-action: none;
+            position: fixed; 
         }
         
-        /* Container locked to absolute edges, not vw/vh */
+        /* 2. Container Absolute Locking */
         #ar-container, #demo-container {
-            position: absolute;
+            position: fixed;
             top: 0;
-            bottom: 0;
             left: 0;
-            right: 0;
+            width: 100vw;
+            height: 100vh;
             z-index: 1;
             overflow: hidden;
             background-color: #000000;
@@ -33,9 +33,23 @@
 
         #demo-container { display: none; }
 
-        /* UI layer securely layered on top */
+        /* ========================================================
+           THE CRITICAL BUG FIX: OVERRIDING TAILWIND PREFLIGHT 
+           This explicitly prevents Tailwind from squashing the 
+           AR video feed, eliminating the black bar on the right.
+           ======================================================== */
+        #ar-container video, 
+        #ar-container canvas {
+            max-width: none !important;
+            max-height: none !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            object-fit: cover !important;
+        }
+
+        /* 3. UI Layering */
         #ui-layer {
-            position: absolute;
+            position: fixed;
             top: 0;
             bottom: 0;
             left: 0;
@@ -104,9 +118,6 @@
             max-width: 90%;
         }
         .show-toast { top: 30px !important; }
-
-        /* Ensure MindAR generated video object fits correctly */
-        video { object-fit: cover !important; }
     </style>
 
     <!-- Three.js and MindAR dependencies -->
@@ -148,7 +159,7 @@
                 <div class="text-5xl mb-6">👁️‍🗨️</div>
                 <h2 class="text-xl font-bold text-white mb-4 tracking-widest uppercase">Calibrate Sensor</h2>
                 <p class="text-slate-300 mb-8 text-sm leading-relaxed">
-                    This filter uses neural point-tracking to generate a topological mesh that perfectly conforms to the exact dimensions of your face.
+                    Neural point-tracking generates a topological mesh conforming to your exact dimensions.
                 </p>
                 
                 <button id="start-btn" class="w-full bg-transparent hover:bg-cyan-500/20 text-cyan-300 border-2 border-cyan-400 py-4 px-6 rounded-lg shadow-[0_0_20px_rgba(0,255,255,0.3)] hover:shadow-[0_0_35px_rgba(0,255,255,0.6)] font-bold text-sm transition-all active:scale-95 uppercase tracking-widest">
@@ -187,43 +198,32 @@
 
         // --- Holographic Energy Colors ---
         const palettes = [
-            { name: "Cyan Protocol", color: 0x00ffff, glow: 0x0088ff },
-            { name: "Crimson Threat", color: 0xff0055, glow: 0xff0000 },
-            { name: "Toxic Matrix", color: 0x00ff00, glow: 0x00aa00 },
-            { name: "Void Plasma", color: 0xaa00ff, glow: 0x5500ff },
-            { name: "Gold Standard", color: 0xffaa00, glow: 0xff5500 }
+            { name: "Cyan Protocol", color: 0x00ffff },
+            { name: "Crimson Threat", color: 0xff0055 },
+            { name: "Toxic Matrix", color: 0x00ff00 },
+            { name: "Void Plasma", color: 0xaa00ff },
+            { name: "Gold Standard", color: 0xffaa00 }
         ];
         let currentStyle = 0;
 
-        // --- UI References ---
-        const setupUI = document.getElementById('setup-ui');
-        const startBtn = document.getElementById('start-btn');
-        const loadingUI = document.getElementById('loading');
-        const controlsUI = document.getElementById('controls-ui');
-        const changeStyleBtn = document.getElementById('change-style-btn');
-        const scanner = document.getElementById('scanner');
-
         // --- True Full-Face Materials ---
-        
-        // 1. The Base Armor (Solid, perfectly molded to the face)
         const baseArmorMat = new THREE.MeshPhysicalMaterial({
-            color: 0x050508,       // Pitch black base
-            metalness: 1.0,        // Fully metallic
-            roughness: 0.15,       // Highly polished
-            clearcoat: 1.0,        // Sci-fi gloss finish
+            color: 0x050508,       
+            metalness: 1.0,        
+            roughness: 0.15,       
+            clearcoat: 1.0,        
             clearcoatRoughness: 0.1,
-            polygonOffset: true,   // Prevents Z-fighting flickering
+            polygonOffset: true,   
             polygonOffsetFactor: 1,
             polygonOffsetUnits: 1
         });
 
-        // 2. The Topological Wireframe (Glowing energy grid)
         const wireframeMat = new THREE.MeshBasicMaterial({
             color: palettes[0].color,
             wireframe: true,
             transparent: true,
             opacity: 0.85,
-            blending: THREE.AdditiveBlending // Glow effect
+            blending: THREE.AdditiveBlending 
         });
 
         function applyPalette(index) {
@@ -232,7 +232,7 @@
             showNotification(`Mode: ${p.name}`);
         }
 
-        changeStyleBtn.addEventListener('click', () => {
+        document.getElementById('change-style-btn').addEventListener('click', () => {
             currentStyle = (currentStyle + 1) % palettes.length;
             applyPalette(currentStyle);
         });
@@ -271,8 +271,8 @@
             scene.add(baseMesh);
             scene.add(wireMesh);
 
-            setupUI.style.display = 'none';
-            controlsUI.classList.remove('hidden');
+            document.getElementById('setup-ui').style.display = 'none';
+            document.getElementById('controls-ui').classList.remove('hidden');
 
             renderer.setAnimationLoop(() => {
                 controls.update();
@@ -281,9 +281,9 @@
         }
 
         // --- AR Engine Initialization ---
-        startBtn.addEventListener('click', async () => {
-            startBtn.style.display = 'none';
-            loadingUI.style.display = 'flex';
+        document.getElementById('start-btn').addEventListener('click', async () => {
+            document.getElementById('start-btn').style.display = 'none';
+            document.getElementById('loading').style.display = 'flex';
 
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("No API");
@@ -311,55 +311,45 @@
                 rimLight.position.set(-1, 0, -1);
                 scene.add(rimLight);
 
-                // 1. Solid Base Armor
+                // Add solid mask and wireframe mesh
                 const solidFaceMask = mindarThree.addFaceMesh();
                 solidFaceMask.material = baseArmorMat;
-                // BONUS FIX: Scale mask up by 4% so it wraps past the cheeks!
                 solidFaceMask.scale.set(1.04, 1.04, 1.04); 
                 scene.add(solidFaceMask);
 
-                // 2. Holographic Wireframe Grid
                 const wireframeMask = mindarThree.addFaceMesh();
                 wireframeMask.material = wireframeMat;
-                // Scale identically to match base armor
                 wireframeMask.scale.set(1.04, 1.04, 1.04);
                 scene.add(wireframeMask);
 
-                // Start Tracking
                 await mindarThree.start();
                 
                 // =================================================================
-                // THE CRITICAL BUG FIX: FORCED RESIZE CASCADE
-                // Forces the video to recalculate its dimensions to cover the black bar
-                // after the camera permission dialog closes.
+                // ACTIVE VIEWPORT WATCHER: 
+                // Constantly checks if a black bar exists on the right or bottom.
+                // If the video falls short, it mathematically forces a resize refresh.
                 // =================================================================
-                const forceResize = () => {
-                    window.dispatchEvent(new Event('resize'));
-                };
-                
-                // Fire immediately, then cascade delays to catch any slow UI changes
-                forceResize();
-                setTimeout(forceResize, 100);
-                setTimeout(forceResize, 500);
-                setTimeout(forceResize, 1500);
-
-                // Also attach to a ResizeObserver to protect against device rotation
-                const resizeObserver = new ResizeObserver(() => {
-                    forceResize();
-                });
-                resizeObserver.observe(document.body);
-                // =================================================================
+                setInterval(() => {
+                    const video = document.querySelector('#ar-container video');
+                    if (video) {
+                        const rect = video.getBoundingClientRect();
+                        // If video right edge is less than the screen width...
+                        if (rect.right < window.innerWidth - 2 || rect.bottom < window.innerHeight - 2) {
+                            console.log("Black bar detected - Recalibrating Matrix");
+                            window.dispatchEvent(new Event('resize'));
+                        }
+                    }
+                }, 500);
                 
                 // UI Updates
-                setupUI.style.display = 'none';
-                controlsUI.classList.remove('hidden');
-                scanner.style.display = 'block';
+                document.getElementById('setup-ui').style.display = 'none';
+                document.getElementById('controls-ui').classList.remove('hidden');
+                document.getElementById('scanner').style.display = 'block';
                 showNotification("Tracking Lock Achieved.", 3000);
 
                 // Render Loop
                 const clock = new THREE.Clock();
                 renderer.setAnimationLoop(() => {
-                    // Pulsing effect for the wireframe opacity
                     const t = clock.getElapsedTime();
                     wireframeMat.opacity = 0.5 + (Math.sin(t * 4) * 0.35);
                     renderer.render(scene, camera);
