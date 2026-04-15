@@ -1,24 +1,31 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>XR Blocks: Cartoon Mask</title>
+    <title>XR Blocks: Face Filter</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
-            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
-            touch-action: none; /* Prevent scroll on touch devices */
+            background-color: #0f172a; /* Dark slate background before camera loads */
+            font-family: 'Comic Sans MS', 'Nunito', sans-serif;
+            touch-action: none;
         }
-        canvas {
-            display: block;
+        
+        /* Container for the AR Video and 3D Canvas */
+        #ar-container {
             width: 100vw;
             height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            overflow: hidden;
         }
+
+        /* UI Layer needs to sit on top of the camera feed */
         #ui-layer {
             position: absolute;
             top: 0;
@@ -29,87 +36,73 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            z-index: 50;
         }
         .interactive {
             pointer-events: auto;
         }
-        /* Custom AR Button Styling override */
-        #ARButton {
-            bottom: 24px !important;
-            padding: 12px 24px !important;
-            border-radius: 9999px !important;
-            background: #ff6b6b !important;
-            border: 4px solid #ff9f43 !important;
-            color: white !important;
-            font-weight: bold !important;
-            font-size: 1.1rem !important;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important;
-            transition: transform 0.2s !important;
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        #ARButton:hover {
-            transform: scale(1.05) !important;
-        }
-        /* Loading overlay */
-        #loader {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: #fff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 2rem;
-            color: #ff6b6b;
-            font-weight: bold;
-            z-index: 50;
-            transition: opacity 0.5s ease;
+
+        #loading {
+            display: none; /* Hidden by default */
         }
     </style>
 
-    <!-- ES Module Shims for standard browser support -->
-    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
-    <!-- Import Map for Three.js -->
+    <!-- Import Map for Three.js and MindAR Face Tracking -->
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/"
+          "three": "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.module.js",
+          "mindar-face-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face-three.prod.js"
         }
       }
     </script>
 </head>
 <body>
 
-    <!-- Loading Screen -->
-    <div id="loader" class="interactive">
-        <div class="animate-bounce">Building XR Blocks... 🧱✨</div>
-    </div>
-
-    <!-- 3D Canvas Container -->
-    <div id="canvas-container"></div>
+    <!-- AR Camera and 3D Canvas will be injected here -->
+    <div id="ar-container"></div>
 
     <!-- UI Overlay -->
     <div id="ui-layer" class="p-6">
-        <header class="text-center interactive pt-4">
-            <h1 class="text-4xl md:text-5xl font-extrabold text-white drop-shadow-lg tracking-wider" style="-webkit-text-stroke: 1px #ff6b6b;">
-                XR BLOCKS
+        <header class="text-center pt-4">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-500 drop-shadow-lg tracking-wider">
+                XR FILTER
             </h1>
-            <p class="text-white text-lg md:text-xl font-bold mt-2 drop-shadow-md">
-                Kids' Cartoon Mask Builder
+            <p class="text-white text-lg font-bold mt-2 drop-shadow-md">
+                Live Face Tracking Mask 🦊
             </p>
         </header>
 
-        <div class="interactive flex justify-between items-end pb-24 md:pb-6 px-4">
-            <div class="bg-white/80 backdrop-blur-md rounded-2xl p-4 shadow-xl border-4 border-pink-400 max-w-xs hidden md:block">
-                <h3 class="font-bold text-pink-600 text-lg mb-2">How to Play:</h3>
-                <ul class="text-sm text-gray-700 space-y-1 font-semibold">
-                    <li>👆 <strong>Drag</strong> to rotate the mask</li>
-                    <li>🔍 <strong>Pinch/Scroll</strong> to zoom in</li>
-                    <li>🕶️ <strong>Tap AR</strong> to wear it in your room!</li>
-                </ul>
+        <!-- Start Screen / Loading UI -->
+        <div id="setup-ui" class="flex flex-col items-center justify-center flex-grow interactive">
+            <div class="glass-panel p-8 rounded-3xl shadow-2xl text-center max-w-sm">
+                <div class="text-6xl mb-4">📸</div>
+                <h2 class="text-2xl font-bold text-white mb-2">Ready to wear it?</h2>
+                <p class="text-cyan-100 mb-6 text-sm">Allow camera access to map the XR Blocks to your face!</p>
+                
+                <button id="start-btn" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-white border-2 border-cyan-300 py-4 px-6 rounded-full shadow-[0_0_15px_rgba(6,182,212,0.5)] font-extrabold text-lg transition-transform active:scale-95">
+                    Start Camera
+                </button>
+
+                <div id="loading" class="flex-col items-center mt-4">
+                    <div class="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-cyan-200 font-bold animate-pulse">Loading AI Models...</p>
+                </div>
             </div>
-            
-            <button id="change-color-btn" class="interactive bg-yellow-400 hover:bg-yellow-300 text-yellow-900 border-4 border-yellow-500 p-4 rounded-full shadow-lg font-bold text-lg transition-transform active:scale-95">
-                🎨 Magic Color
+        </div>
+
+        <!-- In-Experience Controls -->
+        <div id="controls-ui" class="interactive flex justify-center pb-8 hidden">
+            <button id="change-style-btn" class="bg-gradient-to-r from-fuchsia-500 to-pink-500 hover:from-fuchsia-400 hover:to-pink-400 text-white border-2 border-pink-300 py-4 px-8 rounded-full shadow-[0_0_20px_rgba(217,70,239,0.6)] font-extrabold text-xl transition-transform active:scale-95 flex items-center gap-2">
+                ✨ Swap Style
             </button>
         </div>
     </div>
@@ -117,209 +110,149 @@
     <!-- Application Logic -->
     <script type="module">
         import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-        import { ARButton } from 'three/addons/webxr/ARButton.js';
+        import { MindARThree } from 'mindar-face-three';
+
+        // --- Styles Configuration ---
+        const styles = [
+            { // Cyber Fox
+                visor: 0x00e5ff, 
+                ears: 0xff007f, 
+                nose: 0xff007f,
+                glassOpacity: 0.6
+            },
+            { // Golden Bear
+                visor: 0xffaa00, 
+                ears: 0x8b4513, 
+                nose: 0x333333,
+                glassOpacity: 0.8
+            },
+            { // Matrix Agent
+                visor: 0x111111, 
+                ears: 0x00ff00, 
+                nose: 0x00ff00,
+                glassOpacity: 0.95
+            }
+        ];
+        let currentStyle = 0;
 
         // --- Core Setup ---
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        // Transparent background to show CSS gradient, and room for AR passthrough
-        scene.background = null; 
+        const setupUI = document.getElementById('setup-ui');
+        const startBtn = document.getElementById('start-btn');
+        const loadingUI = document.getElementById('loading');
+        const controlsUI = document.getElementById('controls-ui');
+        const changeStyleBtn = document.getElementById('change-style-btn');
 
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
-        camera.position.set(0, 0, 1.2);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(window.devicePixelRatio);
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.xr.enabled = true;
-        container.appendChild(renderer.domElement);
-
-        // --- Controls ---
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        controls.minDistance = 0.5;
-        controls.maxDistance = 3;
+        // Initialize MindAR Face Tracking
+        const mindarThree = new MindARThree({
+            container: document.getElementById('ar-container'),
+        });
+        
+        const {renderer, scene, camera} = mindarThree;
 
         // --- Lighting ---
         const ambientLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
         scene.add(ambientLight);
-
+        
         const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-        dirLight.position.set(2, 3, 2);
+        dirLight.position.set(0, 5, 5);
         scene.add(dirLight);
 
-        const dirLight2 = new THREE.DirectionalLight(0xffaadd, 0.4);
-        dirLight2.position.set(-2, 1, 2);
-        scene.add(dirLight2);
-
-        // --- XR Blocks: Mask Generation ---
+        // --- Build the Face Mask (Rigged to Anchor) ---
+        // MindAR provides anchor points (landmarks). 
+        // 168 is exactly between the eyes. We build the rigid block mask relative to this point.
+        const faceAnchor = mindarThree.addAnchor(168); 
         const maskGroup = new THREE.Group();
-        // Scale it down to realistic head size for AR (~25cm wide)
-        maskGroup.scale.set(0.15, 0.15, 0.15); 
-        scene.add(maskGroup);
+        faceAnchor.group.add(maskGroup);
 
-        // Materials pool
-        const colors = [0xFF9F43, 0x0ABDE3, 0x10AC84, 0xEE5253, 0x9B59B6];
-        let currentBaseColor = colors[0];
-        let baseMaterial = new THREE.MeshStandardMaterial({ color: currentBaseColor, roughness: 0.2, metalness: 0.1 });
-        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-        const blackMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
-        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff6b81, roughness: 0.3 });
+        // Note: MindAR scale is roughly in meters based on face size.
+        // Distance between eyes is usually ~0.06 units.
         
-        const maskParts = [];
+        // Materials
+        const visorMat = new THREE.MeshStandardMaterial({ 
+            color: styles[0].visor, 
+            transparent: true, 
+            opacity: styles[0].glassOpacity, 
+            roughness: 0.1, 
+            metalness: 0.8 
+        });
+        const earMat = new THREE.MeshStandardMaterial({ color: styles[0].ears, roughness: 0.5 });
+        const noseMat = new THREE.MeshStandardMaterial({ color: styles[0].nose, roughness: 0.3 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+
+        const parts = [];
 
         function createBlock(geom, mat, x, y, z) {
             const mesh = new THREE.Mesh(geom, mat);
             mesh.position.set(x, y, z);
-            // Slight bevel effect by using standard boxes but fun colors
             maskGroup.add(mesh);
-            maskParts.push(mesh);
+            parts.push(mesh);
             return mesh;
         }
 
-        function buildMask() {
-            // Clear existing
-            maskParts.forEach(p => maskGroup.remove(p));
-            maskParts.length = 0;
-
-            // Face Base
-            createBlock(new THREE.BoxGeometry(1.6, 1.2, 0.4), baseMaterial, 0, 0, 0);
-            
-            // Ears
-            const earGeom = new THREE.BoxGeometry(0.4, 0.5, 0.2);
-            createBlock(earGeom, baseMaterial, -0.6, 0.8, 0);
-            createBlock(earGeom, baseMaterial, 0.6, 0.8, 0);
-            
-            // Inner Ears (Pink)
-            const innerEarGeom = new THREE.BoxGeometry(0.2, 0.3, 0.25);
-            createBlock(innerEarGeom, pinkMat, -0.6, 0.8, 0.05);
-            createBlock(innerEarGeom, pinkMat, 0.6, 0.8, 0.05);
-
-            // Eyes (White)
-            const eyeGeom = new THREE.BoxGeometry(0.4, 0.4, 0.1);
-            createBlock(eyeGeom, whiteMat, -0.35, 0.15, 0.22);
-            createBlock(eyeGeom, whiteMat, 0.35, 0.15, 0.22);
-
-            // Pupils (Black)
-            const pupilGeom = new THREE.BoxGeometry(0.15, 0.15, 0.15);
-            createBlock(pupilGeom, blackMat, -0.35, 0.15, 0.24);
-            createBlock(pupilGeom, blackMat, 0.35, 0.15, 0.24);
-
-            // Snout (White)
-            createBlock(new THREE.BoxGeometry(0.7, 0.4, 0.2), whiteMat, 0, -0.3, 0.22);
-
-            // Nose (Pink or Black)
-            createBlock(new THREE.BoxGeometry(0.2, 0.15, 0.3), blackMat, 0, -0.2, 0.25);
-
-            // Cheeks (Pink blocks)
-            createBlock(new THREE.BoxGeometry(0.25, 0.15, 0.1), pinkMat, -0.6, -0.1, 0.22);
-            createBlock(new THREE.BoxGeometry(0.25, 0.15, 0.1), pinkMat, 0.6, -0.1, 0.22);
-        }
-
-        buildMask();
-
-        // --- Floating Background Elements ---
-        const environmentGroup = new THREE.Group();
-        scene.add(environmentGroup);
+        // 1. Cool Blocky Visor (Over eyes)
+        const visor = createBlock(new THREE.BoxGeometry(0.16, 0.05, 0.03), visorMat, 0, 0, 0.02);
         
-        for(let i = 0; i < 20; i++) {
-            const size = Math.random() * 0.05 + 0.02;
-            const floatBlock = new THREE.Mesh(
-                new THREE.BoxGeometry(size, size, size),
-                new THREE.MeshStandardMaterial({
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    transparent: true,
-                    opacity: 0.6
-                })
-            );
-            floatBlock.position.set(
-                (Math.random() - 0.5) * 3,
-                (Math.random() - 0.5) * 3,
-                (Math.random() - 0.5) * 3 - 1
-            );
-            floatBlock.rotation.set(Math.random(), Math.random(), Math.random());
-            environmentGroup.add(floatBlock);
-        }
+        // 2. Visor Frame (White accents)
+        createBlock(new THREE.BoxGeometry(0.17, 0.01, 0.035), whiteMat, 0, 0.025, 0.02); // Top rim
+        createBlock(new THREE.BoxGeometry(0.17, 0.01, 0.035), whiteMat, 0, -0.025, 0.02); // Bottom rim
+
+        // 3. Animal Ears (Top of head, relative to between-eyes anchor)
+        const earL = createBlock(new THREE.BoxGeometry(0.04, 0.05, 0.02), earMat, -0.06, 0.08, -0.02);
+        earL.rotation.z = 0.2;
+        const earR = createBlock(new THREE.BoxGeometry(0.04, 0.05, 0.02), earMat, 0.06, 0.08, -0.02);
+        earR.rotation.z = -0.2;
+
+        // 4. Animal Nose (Lower on the face)
+        const nose = createBlock(new THREE.BoxGeometry(0.03, 0.02, 0.03), noseMat, 0, -0.065, 0.05);
 
         // --- Interactions ---
-        document.getElementById('change-color-btn').addEventListener('click', () => {
-            let nextColor = colors[Math.floor(Math.random() * colors.length)];
-            while(nextColor === currentBaseColor) {
-                nextColor = colors[Math.floor(Math.random() * colors.length)];
-            }
-            currentBaseColor = nextColor;
-            baseMaterial.color.setHex(currentBaseColor);
+        changeStyleBtn.addEventListener('click', () => {
+            currentStyle = (currentStyle + 1) % styles.length;
+            const style = styles[currentStyle];
             
-            // Pop animation
-            const startScale = 0.15;
-            maskGroup.scale.set(startScale * 1.2, startScale * 0.8, startScale * 1.2);
+            visorMat.color.setHex(style.visor);
+            visorMat.opacity = style.glassOpacity;
+            earMat.color.setHex(style.ears);
+            noseMat.color.setHex(style.nose);
+
+            // Pop animation on swap
+            const origScale = maskGroup.scale.x;
+            maskGroup.scale.set(origScale * 1.2, origScale * 1.2, origScale * 1.2);
             setTimeout(() => {
-                maskGroup.scale.set(startScale, startScale, startScale);
+                maskGroup.scale.set(origScale, origScale, origScale);
             }, 150);
         });
 
-        // --- WebXR Setup ---
-        const arButton = ARButton.createButton(renderer, { requiredFeatures: ['hit-test'] });
-        arButton.classList.add('interactive');
-        document.body.appendChild(arButton);
-
-        // Detect when entering/exiting XR to hide environment blocks and UI
-        renderer.xr.addEventListener('sessionstart', () => {
-            environmentGroup.visible = false;
-            document.getElementById('ui-layer').style.display = 'none';
-            // Move mask to 0.5 meters in front of the camera in AR
-            maskGroup.position.set(0, 0, -0.5); 
-        });
-        renderer.xr.addEventListener('sessionend', () => {
-            environmentGroup.visible = true;
-            document.getElementById('ui-layer').style.display = 'flex';
-            maskGroup.position.set(0, 0, 0);
-        });
-
-        // --- Animation Loop ---
-        const clock = new THREE.Clock();
-
-        function render() {
-            const time = clock.getElapsedTime();
+        // --- Start AR Engine ---
+        startBtn.addEventListener('click', async () => {
+            startBtn.style.display = 'none';
+            loadingUI.style.display = 'flex'; // Show loading spinner
             
-            // Subtle idle animations if not in VR/AR
-            if (!renderer.xr.isPresenting) {
-                // Hover effect
-                maskGroup.position.y = Math.sin(time * 2) * 0.05;
-                // Gentle rotation
-                maskGroup.rotation.y = Math.sin(time * 1) * 0.1;
+            try {
+                // Starts camera, loads AI models, and begins tracking
+                await mindarThree.start();
                 
-                // Animate background blocks
-                environmentGroup.children.forEach((block, index) => {
-                    block.rotation.x += 0.01;
-                    block.rotation.y += 0.01;
-                    block.position.y += Math.sin(time * 2 + index) * 0.001;
+                // Hide setup UI, show controls
+                setupUI.style.display = 'none';
+                controlsUI.classList.remove('hidden');
+
+                // Render Loop
+                renderer.setAnimationLoop(() => {
+                    // Make the mask "breathe" slightly
+                    const time = performance.now() * 0.005;
+                    earL.rotation.x = Math.sin(time) * 0.1;
+                    earR.rotation.x = Math.sin(time) * 0.1;
+                    
+                    renderer.render(scene, camera);
                 });
+            } catch (err) {
+                console.error("Failed to start AR:", err);
+                alert("Could not start camera. Please ensure you have granted camera permissions.");
+                startBtn.style.display = 'block';
+                loadingUI.style.display = 'none';
             }
+        });
 
-            controls.update();
-            renderer.render(scene, camera);
-        }
-
-        // --- Resize Handler ---
-        window.addEventListener('resize', onWindowResize, false);
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        // Remove loading screen when ready
-        window.onload = () => {
-            const loader = document.getElementById('loader');
-            loader.style.opacity = '0';
-            setTimeout(() => loader.remove(), 500);
-            
-            // Start the Three.js loop
-            renderer.setAnimationLoop(render);
-        };
     </script>
 </body>
 </html>
