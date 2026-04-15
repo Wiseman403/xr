@@ -1,38 +1,45 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>XR Blocks: True Full-Face Filter</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body {
+        /* CRITICAL FIX: Absolute anchoring prevents mobile viewport sizing glitches */
+        html, body {
+            width: 100%;
+            height: 100%;
             margin: 0;
+            padding: 0;
             overflow: hidden;
             background-color: #000000;
-            background-image: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #000000 100%);
             font-family: 'Inter', 'Segoe UI', sans-serif;
             touch-action: none;
         }
         
+        /* Container locked to absolute edges, not vw/vh */
         #ar-container, #demo-container {
-            width: 100vw;
-            height: 100vh;
             position: absolute;
             top: 0;
+            bottom: 0;
             left: 0;
+            right: 0;
             z-index: 1;
             overflow: hidden;
+            background-color: #000000;
         }
 
         #demo-container { display: none; }
 
+        /* UI layer securely layered on top */
         #ui-layer {
             position: absolute;
             top: 0;
+            bottom: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
+            right: 0;
             pointer-events: none;
             display: flex;
             flex-direction: column;
@@ -43,11 +50,11 @@
         .interactive { pointer-events: auto; }
 
         .glass-panel {
-            background: rgba(10, 10, 15, 0.6);
+            background: rgba(10, 10, 15, 0.7);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(0, 255, 255, 0.15);
-            box-shadow: 0 0 40px rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.15);
         }
 
         #loading { display: none; }
@@ -60,7 +67,7 @@
             position: absolute;
             top: 0;
             left: 0;
-            box-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 1);
             animation: scan 3s infinite linear;
             pointer-events: none;
             z-index: 40;
@@ -80,23 +87,26 @@
             top: -100px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(0, 20, 30, 0.9);
+            background: rgba(0, 20, 30, 0.95);
             border: 1px solid #00ffff;
             color: #00ffff;
-            padding: 12px 24px;
+            padding: 14px 28px;
             border-radius: 8px;
             font-weight: bold;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
-            transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+            transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             z-index: 100;
             text-align: center;
             letter-spacing: 2px;
             text-transform: uppercase;
             font-size: 0.85rem;
+            width: max-content;
+            max-width: 90%;
         }
-        .show-toast { top: 24px !important; }
+        .show-toast { top: 30px !important; }
 
-        video { object-fit: cover; }
+        /* Ensure MindAR generated video object fits correctly */
+        video { object-fit: cover !important; }
     </style>
 
     <!-- Three.js and MindAR dependencies -->
@@ -123,11 +133,11 @@
 
     <!-- UI Overlay -->
     <div id="ui-layer" class="p-6">
-        <header class="text-center pt-6">
-            <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-600 tracking-[0.2em] uppercase" style="-webkit-text-stroke: 1px rgba(0,255,255,0.3);">
+        <header class="text-center pt-8">
+            <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-600 tracking-[0.2em] uppercase" style="-webkit-text-stroke: 1px rgba(0,255,255,0.4);">
                 NEURAL MASK
             </h1>
-            <p id="subtitle" class="text-cyan-400/80 text-xs md:text-sm font-bold mt-2 tracking-[0.3em] uppercase">
+            <p id="subtitle" class="text-cyan-400/90 text-xs md:text-sm font-bold mt-3 tracking-[0.3em] uppercase">
                 Topological Mesh Tracking
             </p>
         </header>
@@ -137,11 +147,11 @@
             <div class="glass-panel p-8 rounded-2xl text-center max-w-sm border-t-4 border-t-cyan-500">
                 <div class="text-5xl mb-6">👁️‍🗨️</div>
                 <h2 class="text-xl font-bold text-white mb-4 tracking-widest uppercase">Calibrate Sensor</h2>
-                <p class="text-slate-400 mb-8 text-sm leading-relaxed">
+                <p class="text-slate-300 mb-8 text-sm leading-relaxed">
                     This filter uses neural point-tracking to generate a topological mesh that perfectly conforms to the exact dimensions of your face.
                 </p>
                 
-                <button id="start-btn" class="w-full bg-transparent hover:bg-cyan-500/10 text-cyan-400 border border-cyan-400 py-4 px-6 rounded-lg shadow-[0_0_15px_rgba(0,255,255,0.2)] hover:shadow-[0_0_25px_rgba(0,255,255,0.4)] font-bold text-sm transition-all active:scale-95 uppercase tracking-widest">
+                <button id="start-btn" class="w-full bg-transparent hover:bg-cyan-500/20 text-cyan-300 border-2 border-cyan-400 py-4 px-6 rounded-lg shadow-[0_0_20px_rgba(0,255,255,0.3)] hover:shadow-[0_0_35px_rgba(0,255,255,0.6)] font-bold text-sm transition-all active:scale-95 uppercase tracking-widest">
                     Initialize Tracking
                 </button>
 
@@ -153,9 +163,9 @@
         </div>
 
         <!-- In-Experience Controls -->
-        <div id="controls-ui" class="interactive flex justify-center pb-8 hidden w-full">
-            <button id="change-style-btn" class="bg-black/50 backdrop-blur-md text-cyan-400 border border-cyan-500/50 hover:bg-cyan-900/40 py-3 px-8 rounded-full shadow-[0_0_20px_rgba(0,255,255,0.2)] font-bold text-xs transition-transform active:scale-95 uppercase tracking-widest flex items-center gap-3">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        <div id="controls-ui" class="interactive flex justify-center pb-12 hidden w-full">
+            <button id="change-style-btn" class="bg-black/60 backdrop-blur-xl text-cyan-300 border border-cyan-500 hover:bg-cyan-900/50 py-4 px-10 rounded-full shadow-[0_0_25px_rgba(0,255,255,0.3)] font-bold text-xs transition-transform active:scale-95 uppercase tracking-widest flex items-center gap-3">
+                <span class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
                 Cycle Energy Core
             </button>
         </div>
@@ -180,7 +190,8 @@
             { name: "Cyan Protocol", color: 0x00ffff, glow: 0x0088ff },
             { name: "Crimson Threat", color: 0xff0055, glow: 0xff0000 },
             { name: "Toxic Matrix", color: 0x00ff00, glow: 0x00aa00 },
-            { name: "Void Plasma", color: 0xaa00ff, glow: 0x5500ff }
+            { name: "Void Plasma", color: 0xaa00ff, glow: 0x5500ff },
+            { name: "Gold Standard", color: 0xffaa00, glow: 0xff5500 }
         ];
         let currentStyle = 0;
 
@@ -196,33 +207,28 @@
         
         // 1. The Base Armor (Solid, perfectly molded to the face)
         const baseArmorMat = new THREE.MeshPhysicalMaterial({
-            color: 0x050508,       // Pitch black/dark blue base
+            color: 0x050508,       // Pitch black base
             metalness: 1.0,        // Fully metallic
-            roughness: 0.2,        // Slightly polished
+            roughness: 0.15,       // Highly polished
             clearcoat: 1.0,        // Sci-fi gloss finish
             clearcoatRoughness: 0.1,
-            polygonOffset: true,   // MAGIC FIX: Prevents flickering
+            polygonOffset: true,   // Prevents Z-fighting flickering
             polygonOffsetFactor: 1,
             polygonOffsetUnits: 1
         });
 
-        // 2. The Topological Wireframe (The glowing energy grid mapping the face)
+        // 2. The Topological Wireframe (Glowing energy grid)
         const wireframeMat = new THREE.MeshBasicMaterial({
             color: palettes[0].color,
             wireframe: true,
             transparent: true,
-            opacity: 0.8,
-            blending: THREE.AdditiveBlending // Makes the lines glow brightly
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending // Glow effect
         });
-
-        // 3. Cyber Visor Material (For the eyes)
-        const visorBaseMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.1, metalness: 0.9 });
-        const visorGlowMat = new THREE.MeshBasicMaterial({ color: palettes[0].glow });
 
         function applyPalette(index) {
             const p = palettes[index];
             wireframeMat.color.setHex(p.color);
-            visorGlowMat.color.setHex(p.glow);
             showNotification(`Mode: ${p.name}`);
         }
 
@@ -251,15 +257,13 @@
             controls.enableDamping = true;
             controls.autoRotate = true;
 
-            // Lights
             scene.add(new THREE.AmbientLight(0xffffff, 0.5));
             const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
             dirLight.position.set(2, 2, 2);
             scene.add(dirLight);
 
-            // Create a generic oval/head shape to show the materials
             const dummyGeom = new THREE.SphereGeometry(0.16, 32, 32);
-            dummyGeom.scale(1, 1.4, 1.1); // Stretch into face shape
+            dummyGeom.scale(1, 1.4, 1.1); 
             
             const baseMesh = new THREE.Mesh(dummyGeom, baseArmorMat);
             const wireMesh = new THREE.Mesh(dummyGeom, wireframeMat);
@@ -281,7 +285,6 @@
             startBtn.style.display = 'none';
             loadingUI.style.display = 'flex';
 
-            // Test camera access safely (handles preview iframe restrictions)
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("No API");
                 const test = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -292,7 +295,6 @@
                 return; 
             }
 
-            // Init MindAR Face
             try {
                 const mindarThree = new MindARThree({
                     container: document.getElementById('ar-container'),
@@ -300,53 +302,53 @@
                 
                 const {renderer, scene, camera} = mindarThree;
 
-                // Environment Lighting (makes the metal base look realistic)
-                scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-                const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
+                // Lighting
+                scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+                const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
                 keyLight.position.set(0.5, 1, 1);
                 scene.add(keyLight);
-                const rimLight = new THREE.DirectionalLight(0x00ffff, 1.0);
+                const rimLight = new THREE.DirectionalLight(0x00ffff, 1.2);
                 rimLight.position.set(-1, 0, -1);
                 scene.add(rimLight);
 
-                // ==========================================
-                // THE CORE SOLUTION: DYNAMIC FACE MESHES
-                // ==========================================
-                
-                // 1. The Solid Base Armor. 
-                // This mesh automatically scales, stretches, and deforms to cover 100% 
-                // of the user's face geometry based on the neural tracking data.
+                // 1. Solid Base Armor
                 const solidFaceMask = mindarThree.addFaceMesh();
                 solidFaceMask.material = baseArmorMat;
+                // BONUS FIX: Scale mask up by 4% so it wraps past the cheeks!
+                solidFaceMask.scale.set(1.04, 1.04, 1.04); 
                 scene.add(solidFaceMask);
 
-                // 2. The Holographic Wireframe Grid.
-                // We layer a second deforming mesh exactly on top with wireframe enabled 
-                // to show the topological triangles tracking the jaw, cheeks, and forehead.
+                // 2. Holographic Wireframe Grid
                 const wireframeMask = mindarThree.addFaceMesh();
                 wireframeMask.material = wireframeMat;
+                // Scale identically to match base armor
+                wireframeMask.scale.set(1.04, 1.04, 1.04);
                 scene.add(wireframeMask);
-
-                // 3. Cyber Visor Attachment
-                // We anchor a rigid visor to the bridge of the nose (Anchor 168) 
-                // just to give the mask 3D depth over the eyes.
-                const noseBridgeAnchor = mindarThree.addAnchor(168);
-                const visorGroup = new THREE.Group();
-                
-                // Visor Frame
-                const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.02), visorBaseMat);
-                visorMesh.position.set(0, 0, 0.03); // Push it out slightly so it doesn't clip into the face mesh
-                visorGroup.add(visorMesh);
-                
-                // Visor LED Strip
-                const visorLED = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.005, 0.025), visorGlowMat);
-                visorLED.position.set(0, 0, 0.03);
-                visorGroup.add(visorLED);
-
-                noseBridgeAnchor.group.add(visorGroup);
 
                 // Start Tracking
                 await mindarThree.start();
+                
+                // =================================================================
+                // THE CRITICAL BUG FIX: FORCED RESIZE CASCADE
+                // Forces the video to recalculate its dimensions to cover the black bar
+                // after the camera permission dialog closes.
+                // =================================================================
+                const forceResize = () => {
+                    window.dispatchEvent(new Event('resize'));
+                };
+                
+                // Fire immediately, then cascade delays to catch any slow UI changes
+                forceResize();
+                setTimeout(forceResize, 100);
+                setTimeout(forceResize, 500);
+                setTimeout(forceResize, 1500);
+
+                // Also attach to a ResizeObserver to protect against device rotation
+                const resizeObserver = new ResizeObserver(() => {
+                    forceResize();
+                });
+                resizeObserver.observe(document.body);
+                // =================================================================
                 
                 // UI Updates
                 setupUI.style.display = 'none';
@@ -357,10 +359,9 @@
                 // Render Loop
                 const clock = new THREE.Clock();
                 renderer.setAnimationLoop(() => {
-                    // Pulsing effect for the wireframe opacity based on time
+                    // Pulsing effect for the wireframe opacity
                     const t = clock.getElapsedTime();
-                    wireframeMat.opacity = 0.4 + (Math.sin(t * 3) * 0.4);
-                    
+                    wireframeMat.opacity = 0.5 + (Math.sin(t * 4) * 0.35);
                     renderer.render(scene, camera);
                 });
 
