@@ -1,17 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>XR Blocks: Live Face Filter</title>
+    <title>XR Blocks: Pro Face Filter</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             margin: 0;
             overflow: hidden;
             background-color: #0f172a; 
-            background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+            background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #020617 100%);
             font-family: 'Inter', 'Nunito', sans-serif;
             touch-action: none;
         }
@@ -26,9 +25,7 @@
             overflow: hidden;
         }
 
-        #demo-container {
-            display: none; /* Hidden by default, used as fallback */
-        }
+        #demo-container { display: none; }
 
         #ui-layer {
             position: absolute;
@@ -43,15 +40,14 @@
             z-index: 50;
         }
         
-        .interactive {
-            pointer-events: auto;
-        }
+        .interactive { pointer-events: auto; }
 
         .glass-panel {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
 
         #loading { display: none; }
@@ -62,9 +58,9 @@
             top: -100px;
             left: 50%;
             transform: translateX(-50%);
-            background: linear-gradient(135deg, #ff007f, #7928ca);
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
             color: white;
-            padding: 12px 24px;
+            padding: 14px 28px;
             border-radius: 99px;
             font-weight: bold;
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
@@ -73,13 +69,11 @@
             text-align: center;
             width: 90%;
             max-width: 400px;
+            letter-spacing: 0.5px;
         }
-        .show-toast { top: 20px !important; }
+        .show-toast { top: 24px !important; }
 
-        /* Video element fixes for AR */
-        video {
-            object-fit: cover;
-        }
+        video { object-fit: cover; }
     </style>
 
     <!-- Import Map for Three.js (v0.160.0) and MindAR -->
@@ -106,38 +100,43 @@
 
     <!-- UI Overlay -->
     <div id="ui-layer" class="p-6">
-        <header class="text-center pt-4">
-            <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 drop-shadow-lg tracking-wider">
-                XR FILTER
+        <header class="text-center pt-6">
+            <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)] tracking-widest uppercase">
+                Mecha Filter
             </h1>
-            <p id="subtitle" class="text-white text-lg font-bold mt-2 drop-shadow-md">
-                Live Face Tracking Mask 🦊
+            <p id="subtitle" class="text-slate-300 text-sm md:text-lg font-bold mt-2 tracking-widest uppercase">
+                Full-Face Neural Tracking
             </p>
         </header>
 
         <!-- Start Screen -->
         <div id="setup-ui" class="flex flex-col items-center justify-center flex-grow interactive">
-            <div class="glass-panel p-8 rounded-3xl shadow-2xl text-center max-w-sm">
-                <div class="text-6xl mb-4">📸</div>
-                <h2 class="text-2xl font-bold text-white mb-2">Ready to wear it?</h2>
-                <p class="text-cyan-100 mb-6 text-sm">Allow camera access to map the XR Blocks to your face!</p>
+            <div class="glass-panel p-8 rounded-3xl text-center max-w-sm">
+                <div class="text-6xl mb-6 drop-shadow-lg">🤖</div>
+                <h2 class="text-2xl font-black text-white mb-2">Initiate System</h2>
+                <p class="text-slate-300 mb-8 text-sm font-medium leading-relaxed">Allow camera access to map the high-fidelity Mecha armor to your exact facial structure.</p>
                 
-                <button id="start-btn" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white border-2 border-cyan-300 py-4 px-6 rounded-full shadow-[0_0_20px_rgba(6,182,212,0.4)] font-extrabold text-lg transition-transform active:scale-95">
-                    Start Camera
+                <button id="start-btn" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white border border-cyan-400/50 py-4 px-6 rounded-2xl shadow-[0_0_30px_rgba(6,182,212,0.4)] font-black text-lg transition-all active:scale-95 uppercase tracking-wider">
+                    Engage Camera
                 </button>
 
-                <div id="loading" class="flex-col items-center mt-4">
-                    <div class="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
-                    <p class="text-cyan-200 font-bold animate-pulse text-sm">Initializing AI Models...</p>
+                <div id="loading" class="flex-col items-center mt-6">
+                    <div class="relative w-12 h-12 mb-4">
+                        <div class="absolute inset-0 border-4 border-cyan-500/20 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                    <p class="text-cyan-400 font-bold animate-pulse text-sm tracking-widest uppercase">Calibrating Mesh...</p>
                 </div>
             </div>
         </div>
 
         <!-- In-Experience Controls -->
-        <div id="controls-ui" class="interactive flex justify-center pb-8 hidden">
-            <button id="change-style-btn" class="bg-gradient-to-r from-fuchsia-500 to-pink-500 hover:from-fuchsia-400 hover:to-pink-400 text-white border-2 border-pink-300 py-4 px-8 rounded-full shadow-[0_0_20px_rgba(217,70,239,0.5)] font-extrabold text-xl transition-transform active:scale-95 flex items-center gap-2">
-                ✨ Swap Style
-            </button>
+        <div id="controls-ui" class="interactive flex justify-center pb-8 hidden w-full">
+            <div class="glass-panel p-2 rounded-full flex gap-2">
+                <button id="change-style-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white py-3 px-8 rounded-full shadow-lg font-bold text-sm transition-transform active:scale-95 uppercase tracking-wider">
+                    🔄 Swap Armor
+                </button>
+            </div>
         </div>
     </div>
 
@@ -152,20 +151,100 @@
             const toast = document.getElementById('notification-box');
             toast.innerText = message;
             toast.classList.add('show-toast');
-            setTimeout(() => {
-                toast.classList.remove('show-toast');
-            }, duration);
+            setTimeout(() => toast.classList.remove('show-toast'), duration);
         }
 
-        // --- Styles Configuration ---
+        // --- Master Styles Configuration ---
         const styles = [
-            { name: "Cyber Fox", visor: 0x00e5ff, ears: 0xff007f, nose: 0xff007f, glassOpacity: 0.6 },
-            { name: "Golden Bear", visor: 0xffaa00, ears: 0x8b4513, nose: 0x333333, glassOpacity: 0.8 },
-            { name: "Matrix Agent", visor: 0x111111, ears: 0x00ff00, nose: 0x00ff00, glassOpacity: 0.95 }
+            { name: "Cyber Samurai", primary: 0x1e293b, secondary: 0x0f172a, accent: 0xe2e8f0, glow: 0x06b6d4 }, // Slate & Cyan
+            { name: "Neon Kitsune", primary: 0xffffff, secondary: 0xe2e8f0, accent: 0xf43f5e, glow: 0xfbbf24 }, // White & Amber/Rose
+            { name: "Mecha Unit-01", primary: 0x6d28d9, secondary: 0x4c1d95, accent: 0xf59e0b, glow: 0x10b981 }, // Purple & Green
+            { name: "Stealth Ops", primary: 0x111111, secondary: 0x000000, accent: 0x333333, glow: 0xff0055 }  // Pure Black & Red
         ];
         let currentStyle = 0;
 
-        // --- UI Elements ---
+        // --- Material Definitions ---
+        const primaryMat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.8 });
+        const secondaryMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.9 });
+        const accentMat = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 1.0 });
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); // Emissive look
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9, metalness: 0.1 }); // Inner workings
+
+        function applyStyle(styleIndex) {
+            const style = styles[styleIndex];
+            primaryMat.color.setHex(style.primary);
+            secondaryMat.color.setHex(style.secondary);
+            accentMat.color.setHex(style.accent);
+            glowMat.color.setHex(style.glow);
+        }
+        applyStyle(0); // Set initial
+
+        // --- Complex Geometry Assembly (1.0 Scale coordinate system) ---
+        // We build the mask assuming a face width of exactly 1.0 unit. 
+        // Eyes are at Y = 0. We will scale it down later to match human proportions.
+        const maskGroup = new THREE.Group();
+
+        function addBlock(w, h, d, x, y, z, mat, rotX=0, rotY=0, rotZ=0) {
+            const geom = new THREE.BoxGeometry(w, h, d);
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.position.set(x, y, z);
+            mesh.rotation.set(rotX, rotY, rotZ);
+            maskGroup.add(mesh);
+            return mesh;
+        }
+
+        // 1. Forehead / Crown Armor
+        addBlock(0.8, 0.35, 0.6, 0, 0.35, 0.1, primaryMat, -0.1); // Main crown
+        addBlock(0.3, 0.2, 0.1, 0, 0.4, 0.4, secondaryMat, -0.15); // Crest base
+        addBlock(0.08, 0.25, 0.05, 0, 0.45, 0.45, glowMat, -0.2); // Glowing crest gem
+
+        // 2. Temple / Side Head Plates
+        addBlock(0.2, 0.7, 0.7, -0.45, 0.05, -0.1, secondaryMat, 0, -0.1);
+        addBlock(0.2, 0.7, 0.7, 0.45, 0.05, -0.1, secondaryMat, 0, 0.1);
+
+        // 3. Cheek & Jaw Guards (Angled inwards to wrap face)
+        addBlock(0.2, 0.5, 0.4, -0.38, -0.4, 0.1, primaryMat, 0.1, 0.25, -0.1);
+        addBlock(0.2, 0.5, 0.4, 0.38, -0.4, 0.1, primaryMat, 0.1, -0.25, 0.1);
+        addBlock(0.1, 0.4, 0.45, -0.42, -0.35, 0.05, accentMat, 0.1, 0.2); // Cheek accent
+        addBlock(0.1, 0.4, 0.45, 0.42, -0.35, 0.05, accentMat, 0.1, -0.2); // Cheek accent
+
+        // 4. Lower Jaw / Chin Plate
+        addBlock(0.55, 0.25, 0.4, 0, -0.7, 0.25, secondaryMat, 0.1);
+        addBlock(0.65, 0.15, 0.45, 0, -0.8, 0.15, accentMat, 0.2); // Chin strap
+        addBlock(0.15, 0.2, 0.45, 0, -0.75, 0.3, primaryMat, 0.1); // Chin core
+
+        // 5. Protruding Snout / Nose Guard
+        addBlock(0.4, 0.35, 0.5, 0, -0.3, 0.35, primaryMat, 0.15); // Upper snout
+        addBlock(0.15, 0.12, 0.1, 0, -0.2, 0.62, darkMat, 0.1); // Cyber nose tip
+        addBlock(0.3, 0.15, 0.5, 0, -0.45, 0.4, darkMat, 0.05); // Ventilation / Mouth slit
+
+        // 6. Glowing Angry Eyes (Recessed and angled)
+        addBlock(0.28, 0.08, 0.05, -0.22, 0, 0.35, glowMat, 0, -0.1, -0.15);
+        addBlock(0.28, 0.08, 0.05, 0.22, 0, 0.35, glowMat, 0, 0.1, 0.15);
+        
+        // Eye hoods (creates angry shadow)
+        addBlock(0.35, 0.1, 0.15, -0.22, 0.1, 0.4, secondaryMat, 0.1, -0.1, -0.1);
+        addBlock(0.35, 0.1, 0.15, 0.22, 0.1, 0.4, secondaryMat, 0.1, 0.1, 0.1);
+
+        // 7. Mechanical Fox / Oni Ears
+        addBlock(0.25, 0.5, 0.2, -0.38, 0.7, 0, primaryMat, -0.1, 0, 0.25); // L ear base
+        addBlock(0.25, 0.5, 0.2, 0.38, 0.7, 0, primaryMat, -0.1, 0, -0.25); // R ear base
+        addBlock(0.15, 0.4, 0.05, -0.38, 0.7, 0.1, glowMat, -0.1, 0, 0.25); // L inner glow
+        addBlock(0.15, 0.4, 0.05, 0.38, 0.7, 0.1, glowMat, -0.1, 0, -0.25); // R inner glow
+
+        // 8. Oni Horns
+        addBlock(0.08, 0.4, 0.08, -0.25, 0.6, 0.3, accentMat, -0.4, 0.1, 0.15);
+        addBlock(0.08, 0.4, 0.08, 0.25, 0.6, 0.3, accentMat, -0.4, -0.1, -0.15);
+
+        // --- Scaling to Physical Human Dimensions ---
+        // A human face is ~0.16 meters wide in AR. Our mask is ~1.05 wide. 
+        // Scaling by 0.165 wraps it perfectly around the physical face limits.
+        const FACE_SCALE = 0.165; 
+        maskGroup.scale.set(FACE_SCALE, FACE_SCALE, FACE_SCALE);
+        // Anchor 168 is exactly between the eyes. Our mask's eyes are at Y=0.
+        // So position 0,0,0 is perfectly aligned!
+        
+        // --- UI Interactions ---
         const setupUI = document.getElementById('setup-ui');
         const startBtn = document.getElementById('start-btn');
         const loadingUI = document.getElementById('loading');
@@ -173,61 +252,45 @@
         const changeStyleBtn = document.getElementById('change-style-btn');
         const subtitle = document.getElementById('subtitle');
 
-        // --- Mask Construction (Reusable Group) ---
-        const maskGroup = new THREE.Group();
-        
-        const visorMat = new THREE.MeshStandardMaterial({ color: styles[0].visor, transparent: true, opacity: styles[0].glassOpacity, roughness: 0.1, metalness: 0.8 });
-        const earMat = new THREE.MeshStandardMaterial({ color: styles[0].ears, roughness: 0.5 });
-        const noseMat = new THREE.MeshStandardMaterial({ color: styles[0].nose, roughness: 0.3 });
-        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-
-        function createBlock(geom, mat, x, y, z) {
-            const mesh = new THREE.Mesh(geom, mat);
-            mesh.position.set(x, y, z);
-            maskGroup.add(mesh);
-            return mesh;
-        }
-
-        // Build the physical filter parts
-        const visor = createBlock(new THREE.BoxGeometry(0.16, 0.05, 0.03), visorMat, 0, 0, 0.02);
-        createBlock(new THREE.BoxGeometry(0.17, 0.01, 0.035), whiteMat, 0, 0.025, 0.02); // Top rim
-        createBlock(new THREE.BoxGeometry(0.17, 0.01, 0.035), whiteMat, 0, -0.025, 0.02); // Bottom rim
-        const earL = createBlock(new THREE.BoxGeometry(0.04, 0.05, 0.02), earMat, -0.06, 0.08, -0.02);
-        earL.rotation.z = 0.2;
-        const earR = createBlock(new THREE.BoxGeometry(0.04, 0.05, 0.02), earMat, 0.06, 0.08, -0.02);
-        earR.rotation.z = -0.2;
-        const nose = createBlock(new THREE.BoxGeometry(0.03, 0.02, 0.03), noseMat, 0, -0.065, 0.05);
-
-        // --- Interaction ---
         changeStyleBtn.addEventListener('click', () => {
             currentStyle = (currentStyle + 1) % styles.length;
-            const style = styles[currentStyle];
-            
-            visorMat.color.setHex(style.visor);
-            visorMat.opacity = style.glassOpacity;
-            earMat.color.setHex(style.ears);
-            noseMat.color.setHex(style.nose);
-            
-            showNotification(`Style applied: ${style.name} ✨`, 2000);
+            applyStyle(currentStyle);
+            showNotification(`Armor Config: ${styles[currentStyle].name} ⚡`, 2000);
 
             // Pop bounce animation
-            const origScale = maskGroup.scale.x;
-            maskGroup.scale.set(origScale * 1.2, origScale * 1.2, origScale * 1.2);
+            const origScale = FACE_SCALE;
+            maskGroup.scale.set(origScale * 1.15, origScale * 1.15, origScale * 1.15);
             setTimeout(() => { maskGroup.scale.set(origScale, origScale, origScale); }, 150);
         });
+
+        // --- Lighting Rig ---
+        function setupLighting(scene) {
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x111122, 0.6));
+            
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            keyLight.position.set(2, 5, 5);
+            scene.add(keyLight);
+            
+            const rimLight1 = new THREE.DirectionalLight(0x00ffff, 0.8);
+            rimLight1.position.set(-5, 0, -2);
+            scene.add(rimLight1);
+
+            const rimLight2 = new THREE.DirectionalLight(0xff00ff, 0.8);
+            rimLight2.position.set(5, -2, -2);
+            scene.add(rimLight2);
+        }
 
         // --- Fallback: 3D Demo Mode ---
         // Runs if the camera is blocked by the iframe sandbox
         function launchDemoMode() {
-            subtitle.innerText = "3D Interactive Demo Mode 🎮";
+            subtitle.innerText = "3D Showcase Mode 🎮";
             document.getElementById('ar-container').style.display = 'none';
             const demoContainer = document.getElementById('demo-container');
             demoContainer.style.display = 'block';
 
-            // Setup Standard Three.js Scene
             const scene = new THREE.Scene();
-            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
-            camera.position.set(0, 0, 0.4);
+            const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 100);
+            camera.position.set(0, 0, 0.6);
 
             const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -236,37 +299,46 @@
 
             const controls = new OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
+            controls.autoRotate = true; // Auto spin the helmet
+            controls.autoRotateSpeed = 2.0;
 
-            // Lighting
-            scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.8));
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-            dirLight.position.set(0, 5, 5);
-            scene.add(dirLight);
+            setupLighting(scene);
 
-            // Add Mask to Center
+            // Create a "Mannequin Head" to display the mask
+            const mannequinGroup = new THREE.Group();
+            
+            const headGeom = new THREE.SphereGeometry(0.5, 32, 32);
+            const headMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 });
+            const dummyHead = new THREE.Mesh(headGeom, headMat);
+            dummyHead.position.set(0, 0, -0.15); // Push back slightly
+            mannequinGroup.add(dummyHead);
+
+            const neckGeom = new THREE.CylinderGeometry(0.2, 0.25, 0.5);
+            const dummyNeck = new THREE.Mesh(neckGeom, headMat);
+            dummyNeck.position.set(0, -0.6, -0.1);
+            mannequinGroup.add(dummyNeck);
+
+            // Reset mask scale for demo mode to look bigger
+            maskGroup.scale.set(0.18, 0.18, 0.18);
+            mannequinGroup.scale.set(0.18, 0.18, 0.18);
+            
             scene.add(maskGroup);
-            maskGroup.position.set(0,0,0);
-            maskGroup.scale.set(1.5, 1.5, 1.5); // Make it slightly bigger for preview
+            scene.add(mannequinGroup);
 
-            // UI Reveal
             setupUI.style.display = 'none';
             controlsUI.classList.remove('hidden');
 
-            // Render loop
             const clock = new THREE.Clock();
             renderer.setAnimationLoop(() => {
                 const time = clock.getElapsedTime();
-                maskGroup.position.y = Math.sin(time * 2) * 0.02;
-                maskGroup.rotation.y = Math.sin(time * 1) * 0.2;
-                
-                earL.rotation.x = Math.sin(time * 4) * 0.1;
-                earR.rotation.x = Math.sin(time * 4) * 0.1;
+                // Gentle float
+                maskGroup.position.y = Math.sin(time * 1.5) * 0.02;
+                mannequinGroup.position.y = Math.sin(time * 1.5) * 0.02;
 
                 controls.update();
                 renderer.render(scene, camera);
             });
 
-            // Handle Resize
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
@@ -279,56 +351,56 @@
             startBtn.style.display = 'none';
             loadingUI.style.display = 'flex';
 
-            // 1. Explicitly test camera permissions first
+            // 1. Test camera permissions safely
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     throw new Error("Camera API not supported.");
                 }
                 const testStream = await navigator.mediaDevices.getUserMedia({ video: true });
-                testStream.getTracks().forEach(track => track.stop()); // Stop test stream
+                testStream.getTracks().forEach(track => track.stop());
             } catch (err) {
                 console.warn("Camera check failed:", err);
-                showNotification("Camera access blocked by browser. Launching 3D Demo! 🚀", 5000);
+                showNotification("Camera restricted. Launching 3D Showcase! 🚀", 6000);
                 launchDemoMode();
-                return; // Exit AR startup
+                return; 
             }
 
-            // 2. Camera allowed! Start MindAR Face Tracking
+            // 2. Camera allowed! Start Face Tracking
             try {
                 const mindarThree = new MindARThree({
                     container: document.getElementById('ar-container'),
                 });
                 
                 const {renderer, scene, camera} = mindarThree;
+                setupLighting(scene);
 
-                // Lighting
-                scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.8));
-                const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-                dirLight.position.set(0, 5, 5);
-                scene.add(dirLight);
+                // --- MAGIC SAUCE: The Invisible Face Occluder ---
+                // MindAR generates a real-time 3D mesh of the user's actual face.
+                // We apply a material with `colorWrite: false` so it's completely invisible,
+                // BUT it still blocks the back-parts of our Mecha Mask from showing through!
+                const occluderMesh = mindarThree.addFaceMesh();
+                occluderMesh.material = new THREE.MeshBasicMaterial({ colorWrite: false });
+                scene.add(occluderMesh);
 
-                // Anchor 168 is between the eyes
+                // Attach our Mecha mask to Anchor 168 (Nose Bridge)
                 const faceAnchor = mindarThree.addAnchor(168); 
                 faceAnchor.group.add(maskGroup);
 
                 await mindarThree.start();
                 
-                // Success! Switch UI
+                // Success!
                 setupUI.style.display = 'none';
                 controlsUI.classList.remove('hidden');
-                showNotification("Filter Active! Look at the camera. 👀", 3000);
+                showNotification("Neural link established. Look at camera! 🤖", 4000);
 
-                // AR Render Loop
+                // Animation loop
                 renderer.setAnimationLoop(() => {
-                    const time = performance.now() * 0.005;
-                    earL.rotation.x = Math.sin(time) * 0.1;
-                    earR.rotation.x = Math.sin(time) * 0.1;
                     renderer.render(scene, camera);
                 });
 
             } catch (err) {
                 console.error("MindAR initialization failed:", err);
-                showNotification("AR Engine failed to load. Launching Demo Mode! 🚀", 5000);
+                showNotification("Tracking failed. Launching Demo Mode! 🚀", 5000);
                 launchDemoMode();
             }
         });
@@ -336,3 +408,4 @@
     </script>
 </body>
 </html>
+
