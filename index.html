@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>XR Blocks: Cartoon Mask</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            touch-action: none; /* Prevent scroll on touch devices */
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .interactive {
+            pointer-events: auto;
+        }
+        /* Custom AR Button Styling override */
+        #ARButton {
+            bottom: 24px !important;
+            padding: 12px 24px !important;
+            border-radius: 9999px !important;
+            background: #ff6b6b !important;
+            border: 4px solid #ff9f43 !important;
+            color: white !important;
+            font-weight: bold !important;
+            font-size: 1.1rem !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important;
+            transition: transform 0.2s !important;
+        }
+        #ARButton:hover {
+            transform: scale(1.05) !important;
+        }
+        /* Loading overlay */
+        #loader {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            color: #ff6b6b;
+            font-weight: bold;
+            z-index: 50;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+
+    <!-- ES Module Shims for standard browser support -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <!-- Import Map for Three.js -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/"
+        }
+      }
+    </script>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader" class="interactive">
+        <div class="animate-bounce">Building XR Blocks... 🧱✨</div>
+    </div>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay -->
+    <div id="ui-layer" class="p-6">
+        <header class="text-center interactive pt-4">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-white drop-shadow-lg tracking-wider" style="-webkit-text-stroke: 1px #ff6b6b;">
+                XR BLOCKS
+            </h1>
+            <p class="text-white text-lg md:text-xl font-bold mt-2 drop-shadow-md">
+                Kids' Cartoon Mask Builder
+            </p>
+        </header>
+
+        <div class="interactive flex justify-between items-end pb-24 md:pb-6 px-4">
+            <div class="bg-white/80 backdrop-blur-md rounded-2xl p-4 shadow-xl border-4 border-pink-400 max-w-xs hidden md:block">
+                <h3 class="font-bold text-pink-600 text-lg mb-2">How to Play:</h3>
+                <ul class="text-sm text-gray-700 space-y-1 font-semibold">
+                    <li>👆 <strong>Drag</strong> to rotate the mask</li>
+                    <li>🔍 <strong>Pinch/Scroll</strong> to zoom in</li>
+                    <li>🕶️ <strong>Tap AR</strong> to wear it in your room!</li>
+                </ul>
+            </div>
+            
+            <button id="change-color-btn" class="interactive bg-yellow-400 hover:bg-yellow-300 text-yellow-900 border-4 border-yellow-500 p-4 rounded-full shadow-lg font-bold text-lg transition-transform active:scale-95">
+                🎨 Magic Color
+            </button>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { ARButton } from 'three/addons/webxr/ARButton.js';
+
+        // --- Core Setup ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        // Transparent background to show CSS gradient, and room for AR passthrough
+        scene.background = null; 
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
+        camera.position.set(0, 0, 1.2);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.xr.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // --- Controls ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 0.5;
+        controls.maxDistance = 3;
+
+        // --- Lighting ---
+        const ambientLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        dirLight.position.set(2, 3, 2);
+        scene.add(dirLight);
+
+        const dirLight2 = new THREE.DirectionalLight(0xffaadd, 0.4);
+        dirLight2.position.set(-2, 1, 2);
+        scene.add(dirLight2);
+
+        // --- XR Blocks: Mask Generation ---
+        const maskGroup = new THREE.Group();
+        // Scale it down to realistic head size for AR (~25cm wide)
+        maskGroup.scale.set(0.15, 0.15, 0.15); 
+        scene.add(maskGroup);
+
+        // Materials pool
+        const colors = [0xFF9F43, 0x0ABDE3, 0x10AC84, 0xEE5253, 0x9B59B6];
+        let currentBaseColor = colors[0];
+        let baseMaterial = new THREE.MeshStandardMaterial({ color: currentBaseColor, roughness: 0.2, metalness: 0.1 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff6b81, roughness: 0.3 });
+        
+        const maskParts = [];
+
+        function createBlock(geom, mat, x, y, z) {
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.position.set(x, y, z);
+            // Slight bevel effect by using standard boxes but fun colors
+            maskGroup.add(mesh);
+            maskParts.push(mesh);
+            return mesh;
+        }
+
+        function buildMask() {
+            // Clear existing
+            maskParts.forEach(p => maskGroup.remove(p));
+            maskParts.length = 0;
+
+            // Face Base
+            createBlock(new THREE.BoxGeometry(1.6, 1.2, 0.4), baseMaterial, 0, 0, 0);
+            
+            // Ears
+            const earGeom = new THREE.BoxGeometry(0.4, 0.5, 0.2);
+            createBlock(earGeom, baseMaterial, -0.6, 0.8, 0);
+            createBlock(earGeom, baseMaterial, 0.6, 0.8, 0);
+            
+            // Inner Ears (Pink)
+            const innerEarGeom = new THREE.BoxGeometry(0.2, 0.3, 0.25);
+            createBlock(innerEarGeom, pinkMat, -0.6, 0.8, 0.05);
+            createBlock(innerEarGeom, pinkMat, 0.6, 0.8, 0.05);
+
+            // Eyes (White)
+            const eyeGeom = new THREE.BoxGeometry(0.4, 0.4, 0.1);
+            createBlock(eyeGeom, whiteMat, -0.35, 0.15, 0.22);
+            createBlock(eyeGeom, whiteMat, 0.35, 0.15, 0.22);
+
+            // Pupils (Black)
+            const pupilGeom = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+            createBlock(pupilGeom, blackMat, -0.35, 0.15, 0.24);
+            createBlock(pupilGeom, blackMat, 0.35, 0.15, 0.24);
+
+            // Snout (White)
+            createBlock(new THREE.BoxGeometry(0.7, 0.4, 0.2), whiteMat, 0, -0.3, 0.22);
+
+            // Nose (Pink or Black)
+            createBlock(new THREE.BoxGeometry(0.2, 0.15, 0.3), blackMat, 0, -0.2, 0.25);
+
+            // Cheeks (Pink blocks)
+            createBlock(new THREE.BoxGeometry(0.25, 0.15, 0.1), pinkMat, -0.6, -0.1, 0.22);
+            createBlock(new THREE.BoxGeometry(0.25, 0.15, 0.1), pinkMat, 0.6, -0.1, 0.22);
+        }
+
+        buildMask();
+
+        // --- Floating Background Elements ---
+        const environmentGroup = new THREE.Group();
+        scene.add(environmentGroup);
+        
+        for(let i = 0; i < 20; i++) {
+            const size = Math.random() * 0.05 + 0.02;
+            const floatBlock = new THREE.Mesh(
+                new THREE.BoxGeometry(size, size, size),
+                new THREE.MeshStandardMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    transparent: true,
+                    opacity: 0.6
+                })
+            );
+            floatBlock.position.set(
+                (Math.random() - 0.5) * 3,
+                (Math.random() - 0.5) * 3,
+                (Math.random() - 0.5) * 3 - 1
+            );
+            floatBlock.rotation.set(Math.random(), Math.random(), Math.random());
+            environmentGroup.add(floatBlock);
+        }
+
+        // --- Interactions ---
+        document.getElementById('change-color-btn').addEventListener('click', () => {
+            let nextColor = colors[Math.floor(Math.random() * colors.length)];
+            while(nextColor === currentBaseColor) {
+                nextColor = colors[Math.floor(Math.random() * colors.length)];
+            }
+            currentBaseColor = nextColor;
+            baseMaterial.color.setHex(currentBaseColor);
+            
+            // Pop animation
+            const startScale = 0.15;
+            maskGroup.scale.set(startScale * 1.2, startScale * 0.8, startScale * 1.2);
+            setTimeout(() => {
+                maskGroup.scale.set(startScale, startScale, startScale);
+            }, 150);
+        });
+
+        // --- WebXR Setup ---
+        const arButton = ARButton.createButton(renderer, { requiredFeatures: ['hit-test'] });
+        arButton.classList.add('interactive');
+        document.body.appendChild(arButton);
+
+        // Detect when entering/exiting XR to hide environment blocks and UI
+        renderer.xr.addEventListener('sessionstart', () => {
+            environmentGroup.visible = false;
+            document.getElementById('ui-layer').style.display = 'none';
+            // Move mask to 0.5 meters in front of the camera in AR
+            maskGroup.position.set(0, 0, -0.5); 
+        });
+        renderer.xr.addEventListener('sessionend', () => {
+            environmentGroup.visible = true;
+            document.getElementById('ui-layer').style.display = 'flex';
+            maskGroup.position.set(0, 0, 0);
+        });
+
+        // --- Animation Loop ---
+        const clock = new THREE.Clock();
+
+        function render() {
+            const time = clock.getElapsedTime();
+            
+            // Subtle idle animations if not in VR/AR
+            if (!renderer.xr.isPresenting) {
+                // Hover effect
+                maskGroup.position.y = Math.sin(time * 2) * 0.05;
+                // Gentle rotation
+                maskGroup.rotation.y = Math.sin(time * 1) * 0.1;
+                
+                // Animate background blocks
+                environmentGroup.children.forEach((block, index) => {
+                    block.rotation.x += 0.01;
+                    block.rotation.y += 0.01;
+                    block.position.y += Math.sin(time * 2 + index) * 0.001;
+                });
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // --- Resize Handler ---
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Remove loading screen when ready
+        window.onload = () => {
+            const loader = document.getElementById('loader');
+            loader.style.opacity = '0';
+            setTimeout(() => loader.remove(), 500);
+            
+            // Start the Three.js loop
+            renderer.setAnimationLoop(render);
+        };
+    </script>
+</body>
+</html>
